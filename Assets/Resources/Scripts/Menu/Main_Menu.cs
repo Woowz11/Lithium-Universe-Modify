@@ -3,15 +3,18 @@ using UnityEngine;
 using UnityEditor;
 using UnityEngine.UI;
 using TMPro;
+using UnityEngine.SceneManagement;
 
 public class Main_Menu : MonoBehaviour
 {
     public GameObject Main_Menu_Obj;
     public GameObject Panel_Creates_Mods;
 
+    public GameObject Panel_Create_Mod_Expanded;
+
     public TextMeshProUGUI GameObject_Version_Numbers, GameObject_Version_Name;
 
-    public bool Menu_Buttons_Work = true;
+    public static string NewModificationName = "New Modification";
 
     public void Start()
     {
@@ -23,7 +26,7 @@ public class Main_Menu : MonoBehaviour
     public void CloseAllMenuUI()
     {
         Panel_Creates_Mods.SetActive(false);
-        Menu_Buttons_Work = true;
+        Panel_Create_Mod_Expanded.SetActive(false);
     }
     public void UpdateVersionUI()
     {
@@ -39,8 +42,29 @@ public class Main_Menu : MonoBehaviour
     public void PressButton_PanelCreateMods_Back()
     {
         Panel_Creates_Mods.SetActive(false);
-        Menu_Buttons_Work = true;
     }
+
+    public void PressButton_Create_Mod_Create_Mod_Back()
+    {
+        Panel_Create_Mod_Expanded.SetActive(false);
+        Panel_Creates_Mods.SetActive(true);
+    }
+
+    public void CreateMod()
+    {
+        if (Panel_Create_Mod_Expanded.transform.Find("Mod_Name").GetComponent<TMP_InputField>().text != string.Empty)
+        {
+            NewModificationName = Panel_Create_Mod_Expanded.transform.Find("Mod_Name").GetComponent<TMP_InputField>().text;
+            SceneManager.LoadScene("create_modification");
+        }
+    }
+
+    public void PressButton_Create_Mod_Create_Mod()
+    {
+        Panel_Create_Mod_Expanded.SetActive(true);
+        Panel_Creates_Mods.SetActive(false);
+    }
+
     public void PressButton_PanelCreateMods_Create_Mod()
     {
 
@@ -57,40 +81,24 @@ public class Main_Menu : MonoBehaviour
 
     public void PressButton_Start()
     {
-        if (Menu_Buttons_Work)
-        {
-            Debug.Log("Press start");
-        }
+        Debug.Log("Press start");
     }
     public void PressButton_Mods()
     {
-        if (Menu_Buttons_Work)
-        {
-            Debug.Log("Press mods");
-        }
+        Debug.Log("Press mods");
     }
     public void PressButton_Create_Mod()
     {
-        if (Menu_Buttons_Work)
-        {
-            Debug.Log("Press create mod");
-            Panel_Creates_Mods.SetActive(true);
-            Menu_Buttons_Work = false;
-        }
+        Debug.Log("Press create mod");
+        Panel_Creates_Mods.SetActive(true);
     }
     public void PressButton_Settings()
     {
-        if (Menu_Buttons_Work)
-        {
-            Debug.Log("Press settings");
-        }
+        Debug.Log("Press settings");
     }
     public void PressButton_Quit()
     {
-        if (Menu_Buttons_Work)
-        {
-            Debug.Log("Press quit");
-            Application.Quit();
-        }
+        Debug.Log("Press quit");
+        Application.Quit();
     }
 }
