@@ -4,6 +4,10 @@ using UnityEngine;
 using TMPro;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
+using System;
+using System.Text;
+using System.IO;
+using System.IO.Compression;
 
 public class Create_Mods_UI : MonoBehaviour
 {
@@ -35,6 +39,9 @@ public class Create_Mods_UI : MonoBehaviour
 
         od.PosX = go.transform.position.x;
         od.PosY = go.transform.position.y;
+        od.Rotation = go.transform.eulerAngles.z;
+        od.FlipX = go.GetComponent<SpriteRenderer>().flipX;
+        od.FlipY = go.GetComponent<SpriteRenderer>().flipY;
         od.Sprite = ConvertSpriteToString(go.GetComponent<SpriteRenderer>().sprite);
     }
 
@@ -42,14 +49,39 @@ public class Create_Mods_UI : MonoBehaviour
     {
         Object_Data od = JsonUtility.FromJson<Object_Data>(str);
         GameObject go = Instantiate(NewObject_in_object, Scene.transform);
-        go.name = go.name.Replace("(Clone)","");
+        go.name = go.name.Replace("(Clone)", "");
+        go.name = go.name + " " + Scene.transform.childCount;
         go.transform.position = new Vector3(od.PosX, od.PosY, go.transform.position.z);
-        go.GetComponent<SpriteRenderer>().sprite = ConvertStringToSprite(od.Sprite);
+        go.transform.eulerAngles = new Vector3(0, 0, od.Rotation);
+        go.GetComponent<SpriteRenderer>().flipX = od.FlipX;
+        go.GetComponent<SpriteRenderer>().flipY = od.FlipY;
+        Sprite sptr = ConvertStringToSprite(od.Sprite);
+        go.GetComponent<SpriteRenderer>().sprite = sptr;
+        go.transform.Find("Selection").GetComponent<SpriteRenderer>().sprite = sptr;
 
         go.GetComponent<Object_Data_GameObject>().OD = od;
     }
 
-        public void CreateNewObject_in_object()
+    public void DeleteObject_in_object()
+    {
+        if (Camera.main.GetComponent<CameraMovement_Create_Mods>().Selected_Objects_in_Objects.Count != 0)
+        {
+            List<GameObject> objs = new List<GameObject>();
+
+            for (int i = 0; i < Camera.main.GetComponent<CameraMovement_Create_Mods>().Selected_Objects_in_Objects.Count; i++)
+            {
+                objs.Add(Camera.main.GetComponent<CameraMovement_Create_Mods>().Selected_Objects_in_Objects[i]);
+            }
+            for (int i = 0; i < objs.Count; i++)
+            {
+                Camera.main.GetComponent<CameraMovement_Create_Mods>().Selected_Objects_in_Objects.Remove(objs[i]);
+                Destroy(objs[i]);
+            }
+            Camera.main.GetComponent<CameraMovement_Create_Mods>().LoadAllSettings();
+        }
+    }
+
+    public void CreateNewObject_in_object()
     {
         CreateObjectFromObject_Data(JsonUtility.ToJson(new Object_Data()));
     }
@@ -69,53 +101,70 @@ public class Create_Mods_UI : MonoBehaviour
         }
         SD.Colors = colors;
 
-        string result = SD.Size.x+"|"+SD.Size.y;
+        string result = sprite.name + "|" + SD.Size.x + "|" + SD.Size.y;
 
-        for(int i = 0; i < colors.Count; i++)
+        for (int i = 0; i < colors.Count; i++)
         {
-            result = result + "|"+colors[i].x+"!"+colors[i].y+"!"+colors[i].z+"!"+colors[i].w;
+            string hex = ColorUtility.ToHtmlStringRGBA(pixels[i]);
+            if (hex == "00000000")
+            {
+                hex = " ";
+            }
+            result = result + "|" + hex;
         }
+
         return result;
     }
 
     public Sprite ConvertStringToSprite(string str)
     {
-        if(str!=""){
-        string[] subs = str.Split("|");
-
-        Sprite_Data SD = new Sprite_Data();
-
-        SD.Size = new Vector2Int(int.Parse(subs[0]),int.Parse(subs[1]));
-
-        for(int i = 2; i < subs.Length; i++)
+        if (str != "")
         {
-            string[] col = subs[i].Split("!");
-            SD.Colors.Add(new Vector4(int.Parse(col[0]),int.Parse(col[1]),int.Parse(col[2]),int.Parse(col[3])));
-        }
+            string[] subs = str.Split("|");
 
+            Sprite_Data SD = new Sprite_Data();
 
-        
+            SD.Size = new Vector2Int(int.Parse(subs[1]), int.Parse(subs[2]));
 
-        Texture2D newTexture = new Texture2D(SD.Size.x, SD.Size.y);
-
-        int xy = 0;
-        for (int y = 0; y < newTexture.height; y++)
-        {
-            for (int x = 0; x < newTexture.width; x++)
+            for (int i = 3; i < subs.Length; i++)
             {
-                Color color = new Color32((byte)SD.Colors[xy].x, (byte)SD.Colors[xy].y, (byte)SD.Colors[xy].z, (byte)SD.Colors[xy].w);
-                newTexture.SetPixel(x, y, color);
-                xy++;
+                Color col;
+                if (subs[i] == " ")
+                {
+                    SD.Colors.Add(new Vector4(0, 0, 0, 0));
+                }
+                else
+                {
+                    if (ColorUtility.TryParseHtmlString("#" + subs[i], out col))
+                    {
+                        SD.Colors.Add(new Vector4(col.r, col.g, col.b, col.a));
+                    }
+                }
             }
-        }
-        newTexture.Apply();
 
-        newTexture.filterMode = FilterMode.Point;
 
-        Sprite newSprite = Sprite.Create(newTexture, new Rect(0, 0, newTexture.width, newTexture.height), new Vector2(0.5f, 0.5f), NullSprite.pixelsPerUnit);
-        newSprite.name = "Sprite From String";
 
-        return newSprite;
+
+            Texture2D newTexture = new Texture2D(SD.Size.x, SD.Size.y);
+
+            int xy = 0;
+            for (int y = 0; y < newTexture.height; y++)
+            {
+                for (int x = 0; x < newTexture.width; x++)
+                {
+                    Color color = new Color(SD.Colors[xy].x, SD.Colors[xy].y, SD.Colors[xy].z, SD.Colors[xy].w);
+                    newTexture.SetPixel(x, y, color);
+                    xy++;
+                }
+            }
+            newTexture.Apply();
+
+            newTexture.filterMode = FilterMode.Point;
+
+            Sprite newSprite = Sprite.Create(newTexture, new Rect(0, 0, newTexture.width, newTexture.height), new Vector2(0.5f, 0.5f), NullSprite.pixelsPerUnit);
+            newSprite.name = subs[0];
+
+            return newSprite;
         }
         else
         {
@@ -127,24 +176,25 @@ public class Create_Mods_UI : MonoBehaviour
     public GameObject_Saved_Data SaveGameObject_Data_Void_Extra(GameObject obj, ButtonSaveData But)
     {
         GameObject_Saved_Data Save = new GameObject_Saved_Data();
-        if(But!= ButtonSaveData.Create)
+        if (But != ButtonSaveData.Create)
         {
             Save = JsonUtility.FromJson<GameObject_Saved_Data>(obj.GetComponent<NewObject_Data>().GameObject_Data);
         }
 
         if (But != ButtonSaveData.Clone)
         {
+            List<string> SGO = new List<string>();
             for (int i = 0; i < Scene.transform.childCount; i++)
             {
-                Debug.Log(i);
                 SaveObject_Data(Scene.transform.GetChild(i).gameObject);
-                Save.Saved_Game_Objects.Add(JsonUtility.ToJson(Scene.transform.GetChild(i).gameObject.GetComponent<Object_Data_GameObject>().OD));
+                SGO.Add(JsonUtility.ToJson(Scene.transform.GetChild(i).gameObject.GetComponent<Object_Data_GameObject>().OD));
             }
+            Save.Saved_Game_Objects = SGO;
 
             if (But == ButtonSaveData.Create)
             {
                 Save.Name = obj.transform.Find("Background").Find("Name").GetComponent<TextMeshProUGUI>().text;
-                Save.NameRus = "онйю-врн осярн ядекюи врн-рн х ме гюасдэ опн щрн!!!!!!!!!";
+                Save.NameRus = obj.transform.Find("Background").Find("Name_Rus").GetComponent<TextMeshProUGUI>().text;
             }
             else
             {
@@ -155,7 +205,7 @@ public class Create_Mods_UI : MonoBehaviour
         else
         {
             Save.Name = obj.transform.Find("Background").Find("Name").GetComponent<TextMeshProUGUI>().text;
-            Save.NameRus = "онйю-врн осярн ядекюи врн-рн х ме гюасдэ опн щрн!!!!!!!!!";
+            Save.NameRus = obj.transform.Find("Background").Find("Name_Rus").GetComponent<TextMeshProUGUI>().text;
         }
         Save.Date = System.DateTime.Now.TimeOfDay.Hours + ":" + System.DateTime.Now.TimeOfDay.Minutes + " (" + System.DateTime.Now.Date.Day + "." + System.DateTime.Now.Date.Month + "." + System.DateTime.Now.Date.Year + ")";
 
@@ -168,10 +218,11 @@ public class Create_Mods_UI : MonoBehaviour
         GameObject_Saved_Data Save = SaveGameObject_Data_Void_Extra(Obj, but);
         string Saved_Data = JsonUtility.ToJson(Save, true);
 
-        Debug.Log("Data Saved! ["+Scene.transform.childCount+"] [/n" + Saved_Data + "/n]");
+        Debug.Log("Data Saved! [Objects = " + Scene.transform.childCount + "] [Size = " + System.Text.ASCIIEncoding.ASCII.GetByteCount(Saved_Data) + " byte] [/n" + Saved_Data + "/n]");
 
         Obj.GetComponent<NewObject_Data>().GameObject_Data = Saved_Data;
         Obj.transform.Find("Background").Find("Name").GetComponent<TextMeshProUGUI>().text = Save.Name;
+        Obj.transform.Find("Background").Find("Name_Rus").GetComponent<TextMeshProUGUI>().text = Save.NameRus;
         Obj.transform.Find("Background").Find("Data").GetComponent<TextMeshProUGUI>().text = Save.Date;
     }
 
@@ -230,6 +281,7 @@ public class Create_Mods_UI : MonoBehaviour
             obj.name = "Object" + NewObject_Position.transform.childCount;
             obj.transform.Find("Button").GetComponent<Button>().onClick.AddListener(delegate { SelectNewObject_Button(obj); });
             obj.transform.Find("Background").Find("Name").GetComponent<TextMeshProUGUI>().text = obj.transform.Find("Background").Find("Name").GetComponent<TextMeshProUGUI>().text + " (Clone)";
+            obj.transform.Find("Background").Find("Name_Rus").GetComponent<TextMeshProUGUI>().text = obj.transform.Find("Background").Find("Name_Rus").GetComponent<TextMeshProUGUI>().text + " (Clone)";
             obj.GetComponent<NewObject_Data>().GameObject_Data = SelectedNewObject.GetComponent<NewObject_Data>().GameObject_Data;
 
             SaveGameObject_Data_Void(obj, ButtonSaveData.Clone);
