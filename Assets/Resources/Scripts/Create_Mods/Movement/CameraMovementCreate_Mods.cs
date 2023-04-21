@@ -77,7 +77,14 @@ public class CameraMovement_Create_Mods : MonoBehaviour
 
         if (hit.collider != null)
         {
-            MouseOnThisObject = hit.collider.gameObject;
+            if (hit.collider.gameObject.tag == "New_Physic_Object")
+            {
+                MouseOnThisObject = hit.collider.gameObject;
+            }
+            else
+            {
+                MouseOnThisObject = hit.collider.gameObject.transform.parent.gameObject;
+            }
         }
         else
         {
@@ -139,8 +146,10 @@ public class CameraMovement_Create_Mods : MonoBehaviour
         if (Drag)
         {
             Vector2 mp = Camera.main.ScreenToWorldPoint(Input.mousePosition) + OffSet_Drag;
-            if(LastClickedObject!=null){
-            LastClickedObject.transform.position = new Vector3(mp.x, mp.y, 0); }
+            if (LastClickedObject != null)
+            {
+                LastClickedObject.transform.position = new Vector3(mp.x, mp.y, 0);
+            }
         }
     }
 

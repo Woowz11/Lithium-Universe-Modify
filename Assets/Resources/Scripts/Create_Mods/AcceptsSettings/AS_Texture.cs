@@ -58,6 +58,7 @@ public class AS_Texture : MonoBehaviour
         ChangeSpriteIcon();
         obj.GetComponent<SpriteRenderer>().sprite = sprite;
         obj.transform.Find("Selection").GetComponent<SpriteRenderer>().sprite = sprite;
+        obj.transform.Find("Collision").GetComponent<SpriteRenderer>().sprite = sprite;
         Destroy(obj.GetComponent<PolygonCollider2D>());
         obj.AddComponent<PolygonCollider2D>();
     }

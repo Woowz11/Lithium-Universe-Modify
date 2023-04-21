@@ -58,6 +58,7 @@ public class Create_Mods_UI : MonoBehaviour
         Sprite sptr = ConvertStringToSprite(od.Sprite);
         go.GetComponent<SpriteRenderer>().sprite = sptr;
         go.transform.Find("Selection").GetComponent<SpriteRenderer>().sprite = sptr;
+        go.transform.Find("Collision").GetComponent<SpriteRenderer>().sprite = sptr;
 
         go.GetComponent<Object_Data_GameObject>().OD = od;
     }
